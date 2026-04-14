@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = env("DATABASE_PROVIDER")
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id          Int           @id @default(autoincrement())
+  nome        String?
+  telefone    String        @unique
+  documento   String?
+  email       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  atendimentos Atendimento[]
+  pagamentos  Pagamento[]
+}
+
+model Atendimento {
+  id           Int        @id @default(autoincrement())
+  clienteId    Int
+  protocolo    String     @unique
+  status       String     @default("aberto")
+  currentState String     @default("menu_principal")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  cliente      Cliente    @relation(fields: [clienteId], references: [id])
+  mensagens    Mensagem[]
+  pagamentos   Pagamento[]
+
+  @@index([clienteId, status])
+}
+
+model Mensagem {
+  id            Int         @id @default(autoincrement())
+  atendimentoId Int
+  tipo          String
+  conteudo      String
+  timestamp     DateTime    @default(now())
+  atendimento   Atendimento @relation(fields: [atendimentoId], references: [id])
+
+  @@index([atendimentoId, timestamp])
+}
+
+model Pagamento {
+  id             Int         @id @default(autoincrement())
+  clienteId      Int
+  atendimentoId  Int
+  dataPagamento  String
+  comprovanteUrl String
+  status         String      @default("em_analise")
+  createdAt      DateTime    @default(now())
+  cliente        Cliente     @relation(fields: [clienteId], references: [id])
+  atendimento    Atendimento @relation(fields: [atendimentoId], references: [id])
+
+  @@index([clienteId, createdAt])
+}
